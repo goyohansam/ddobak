@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#EAF4FD">
+<meta name="robots" content="noindex">
+<title>녹음 도우미 — 또박또박 받아쓰기</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=__V__">
+<style>
+  #app{max-width:640px;padding-bottom:40px}
+  .r-head{display:flex;align-items:center;gap:12px;margin:6px 0 12px}
+  .r-head h1{font-family:var(--title);font-weight:400;font-size:1.7rem;line-height:1.2}
+  .r-head p{color:var(--sub);font-size:1rem}
+  .how{padding:12px 14px 12px 34px;font-size:1rem;line-height:1.6}
+  .how li{margin:2px 0}
+  .now{margin-top:12px;text-align:center;padding:16px 14px}
+  .now .where{display:inline-block;font-family:var(--title);font-size:1rem;border-radius:999px;padding:3px 14px}
+  .now .text{font-family:var(--title);font-size:1.9rem;line-height:1.35;margin:12px 0 6px;min-height:2.6em;display:flex;align-items:center;justify-content:center}
+  .now .state{min-height:1.6em;color:var(--sub);font-size:1rem}
+  .now .state.on{color:var(--miss-ink);font-family:var(--title)}
+  .recbtn{margin-top:10px}
+  .recbtn.on{background:var(--pen);box-shadow:0 5px 0 #C9523F;color:#fff}
+  .row3{display:flex;gap:8px;margin-top:10px}
+  .row3 .btn{flex:1}
+  .grid{margin-top:12px;padding:12px}
+  .grid .t{display:flex;justify-content:space-between;align-items:baseline}
+  .g-row{display:flex;align-items:center;gap:4px;margin-top:5px}
+  .g-row em{font-style:normal;font-family:var(--title);font-size:.9rem;color:var(--sub);width:2.6em;flex:none}
+  .g-row button{flex:1;height:34px;border-radius:9px;background:#F1F5FA;font-family:var(--title);font-size:.9rem;color:var(--sub)}
+  .g-row button.done{background:var(--main);color:var(--ink)}
+  .g-row button.cur{box-shadow:0 0 0 3px var(--main-deep)}
+  .out{margin-top:12px;padding:14px}
+  .out .fine{margin-top:10px}
+  .warn{background:var(--miss-soft);border-radius:16px;padding:10px 14px;margin-top:12px;color:var(--miss-ink)}
+  .linklike{display:block;margin:14px auto 0;font-size:.95rem;color:var(--sub);text-decoration:underline}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="r-head">
+    <div id="r-ddo"></div>
+    <div>
+      <h1>녹음 도우미</h1>
+      <p>받아쓰기 문장을 선생님 목소리로 녹음해요</p>
+    </div>
+  </div>
+
+  <ol class="card how">
+    <li>조용한 곳에서, 한 문장씩 <b>보통 빠르기로 또박또박</b> 읽어 주세요.</li>
+    <li>[녹음 시작]을 누르고 읽은 뒤 [녹음 끝]을 누릅니다. 앞뒤의 조용한 부분은 저절로 잘라 냅니다.</li>
+    <li>들어 보고 마음에 들지 않으면 다시 녹음하면 됩니다.</li>
+    <li>여러 날에 나누어 해도 됩니다. 녹음은 <b>이 기기에만</b> 남아 있고, 다 되면 맨 아래에서 묶음 파일로 내려받습니다.</li>
+  </ol>
+
+  <div class="warn hidden" id="r-warn"></div>
+
+  <div class="card now">
+    <span class="where" id="r-where"></span>
+    <div class="text" id="r-text"></div>
+    <p class="state" id="r-state" role="status"></p>
+    <button class="btn recbtn" id="r-rec">녹음 시작</button>
+    <div class="row3">
+      <button class="btn soft" id="r-prev">앞 문장</button>
+      <button class="btn soft" id="r-play">들어 보기</button>
+      <button class="btn soft" id="r-next">다음 문장</button>
+    </div>
+  </div>
+
+  <div class="card grid">
+    <div class="t"><span>녹음한 문장</span><b id="r-count"></b></div>
+    <div id="r-grid"></div>
+  </div>
+
+  <div class="card out">
+    <button class="btn" id="r-zip">녹음 파일 모두 내려받기</button>
+    <p class="fine" id="r-out-msg">내려받은 묶음 파일(또박또박_녹음.zip)을 앱 만드는 Claude에게 건네주면 앱에 넣어 드립니다. 일부만 녹음해도 됩니다. 녹음하지 않은 문장은 지금처럼 기기 목소리가 읽습니다.</p>
+    <button class="linklike" id="r-clear">이 기기의 녹음 모두 지우기</button>
+  </div>
+</div>
+
+<script>window.APP_V='__V__';</script>
+<script src="js/data.js?v=__V__"></script>
+<script src="js/art.js?v=__V__"></script>
+<script src="js/record.js?v=__V__"></script>
+</body>
+</html>

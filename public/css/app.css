@@ -1,4 +1,4 @@
-/* 또박또박 받아쓰기 v2.0 — "또박이가 연필로 그린 글자 마을"
+/* 또박또박 받아쓰기 v2.1 — "또박이가 연필로 그린 글자 마을"
    허브(국어 공부방)와 같은 연하늘 바탕 · 주아/고운돋움 글꼴 · 눌리는 느낌의 통통한 단추, 대표색은 연필 노랑 */
 :root{
   --ground:#EAF4FD; --paper:#fff; --line:#D6E2EF;
@@ -17,7 +17,7 @@ html.fs3{font-size:20px}
 body{background-color:var(--ground);background-image:radial-gradient(#fff 2.2px,transparent 2.6px);background-size:28px 28px;
   color:var(--ink);font-family:var(--body);font-size:1.125rem;line-height:1.5;word-break:keep-all;
   -webkit-tap-highlight-color:transparent;min-height:100vh}
-button,input{font:inherit;color:inherit}
+button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:none;background:none}
 a{color:inherit;text-decoration:none}
 .hidden{display:none !important}
@@ -81,6 +81,24 @@ svg{display:block}
 .sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 2.4s ease-in-out infinite}
 @keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
 
+/* ── 오늘의 받아쓰기 · 이번 주 발자국 ── */
+.daily{margin-top:12px;padding:12px}
+.d-top{display:flex;align-items:center;gap:10px}
+.d-top div{flex:1;min-width:0}
+.d-top b{display:block;font-family:var(--title);font-weight:400;font-size:1.15rem}
+.d-top small{display:block;font-size:.9rem;color:var(--sub)}
+.d-go{flex:none;font-family:var(--title);font-size:1.1rem;background:var(--main);box-shadow:0 4px 0 var(--main-deep);border-radius:16px;min-height:48px;padding:0 20px}
+.d-go:active{transform:translateY(2px);box-shadow:0 2px 0 var(--main-deep)}
+.d-go.done{background:#fff;box-shadow:0 3px 0 var(--line);font-size:.98rem;padding:0 14px}
+.foot{display:flex;gap:4px;margin-top:10px}
+.foot div{flex:1;text-align:center;font-family:var(--title);font-size:.88rem;color:var(--sub)}
+.foot span{display:flex;align-items:center;justify-content:center;height:38px;border-radius:12px;background:#F4F8FC;margin-bottom:2px}
+.foot .on span{background:var(--main-soft)}
+.foot .today span{box-shadow:inset 0 0 0 2px var(--main-deep)}
+.foot .today{color:var(--ink)}
+#r-foot .card{margin-top:12px}
+#r-foot .t{margin-bottom:0}
+
 /* ── 아래 메뉴 ── */
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));
   background:rgba(234,244,253,.94);backdrop-filter:blur(6px);border-top:2px solid #fff}
@@ -142,6 +160,21 @@ svg{display:block}
 .sub3 button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
 .sub3 svg{width:18px;height:18px}
 
+/* 한 줄 도움말 */
+.tipline{display:flex;align-items:center;gap:8px;margin-top:10px;background:var(--main-soft);border-radius:14px;padding:8px 10px;font-size:1rem;text-align:left}
+.tipline svg{flex:none}
+
+/* ── 아이와 함께 ── */
+.k-guide{text-align:center;font-family:var(--title);font-size:1.15rem;line-height:1.4;margin:6px 0 12px}
+.k-guide.small{font-family:var(--body);font-size:.98rem;color:var(--sub);margin:14px 0 10px}
+.k-card{display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 14px 16px;text-align:center}
+.k-card b{font-family:var(--title);font-weight:400;font-size:2rem;line-height:1.35}
+.k-card .lb{background:#F4F8FC;box-shadow:0 3px 0 var(--line);font-size:1.05rem;min-height:48px}
+.k-end{text-align:center;margin-top:8px}
+.k-end .art{display:flex;justify-content:center;position:relative}
+.k-end h3{font-family:var(--title);font-weight:400;font-size:1.7rem;margin-top:6px}
+.k-end p{color:var(--sub)}
+
 /* ── 결과 ── */
 .res{text-align:center;margin-top:4px}
 .res #r-art{display:flex;justify-content:center;position:relative}
@@ -194,6 +227,9 @@ svg{display:block}
 .pick button.on{background:var(--main);box-shadow:0 2px 0 var(--main-deep)}
 .ver{font-size:.85rem;color:var(--sub);margin-top:12px}
 .fin-friends{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:6px}
+.cert-img{margin-top:10px;min-height:120px}
+.cert-img img{display:block;width:100%;border-radius:18px;box-shadow:0 4px 0 var(--line)}
+.read .btn{margin-top:12px}
 
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:20;background:var(--ink);color:#fff;border-radius:16px;padding:10px 16px;
   font-size:1rem;max-width:calc(100% - 32px);text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.2)}

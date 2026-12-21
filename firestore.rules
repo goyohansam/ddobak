@@ -1,5 +1,5 @@
 rules_version = '2';
-// 또박또박 받아쓰기 v2.0 보안 규칙
+// 또박또박 받아쓰기 v2.1 보안 규칙
 // · 학생: 별명+비밀 숫자 4자리로 만든 열쇠를 내세운 기기만 그 여행 기록 한 장을 읽고 쓴다.
 // · 선생님: 선생님 번호를 맞힌 기기(teachers/{기기} 문서가 있으면 선생님)는 모든 기록을 "읽기만" 한다.
 // · 지우기는 아무도 못 한다.
@@ -34,10 +34,11 @@ service cloud.firestore {
     // ── 여행 기록(학생 한 명 = 문서 한 장, 문서 이름 = 열쇠) ──
     //   lv: 마을별 기록 / it: 문장별 기록(쓴 횟수·틀린 횟수·틀리게 쓴 답) / wrong: 내 공책(다시 볼 문장)
     //   fr: 이사 온 친구 / days: 걸은 날 / fin: 완주한 때 / prog: 쓰다가 쉬는 자리
+    //   ex: 덧붙이는 기록(오늘의 받아쓰기를 한 날, 아이와 함께 한 날)
     match /travelers/{key} {
       function okTraveler() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['v', 'nick', 'lv', 'it', 'wrong', 'fr', 'days', 'fin', 'prog', 'at', 'updatedAt'])
+        return d.keys().hasOnly(['v', 'nick', 'lv', 'it', 'wrong', 'fr', 'days', 'fin', 'prog', 'ex', 'at', 'updatedAt'])
           && d.nick is string && d.nick.size() >= 1 && d.nick.size() <= 10
           && d.lv is map && d.lv.size() <= 20
           && d.it is map && d.it.size() <= 200
@@ -46,6 +47,7 @@ service cloud.firestore {
           && d.days is list && d.days.size() <= 400
           && d.fin is number
           && (!('prog' in d) || d.prog is map)
+          && (!('ex' in d) || (d.ex is map && d.ex.size() <= 10))
           && d.at is number
           && d.updatedAt == request.time;
       }

@@ -1,0 +1,157 @@
+/* 또박또박 받아쓰기 — 선생님용 화면 (컴퓨터·태블릿·휴대폰)
+   학생 화면과 같은 색·글꼴을 쓰지만, 이 파일 하나로 다 그립니다(app.css 를 불러오지 않음). */
+:root{
+  --ground:#EAF4FD; --line:#D6E2EF;
+  --ink:#2E2A35; --sub:#5A667A;
+  --main:#FFD76A; --main-deep:#E3AC2F; --main-soft:#FFF4CF;
+  --good:#3FA76B; --good-soft:#E3F5E9; --good-ink:#1E6A45;
+  --miss:#F2A58B; --miss-soft:#FFF1EA; --miss-ink:#B8553A;
+  --title:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --body:"Gowun Dodum","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{background-color:var(--ground);background-image:radial-gradient(#fff 2.2px,transparent 2.6px);background-size:28px 28px;
+  color:var(--ink);font-family:var(--body);font-size:1rem;line-height:1.5;word-break:keep-all;min-height:100vh;
+  -webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+a{color:inherit;text-decoration:none}
+h1,h2{font-family:var(--title);font-weight:400}
+svg{display:block}
+.hidden{display:none !important}
+
+#t-app{max-width:1180px;margin:0 auto;padding:16px 16px 60px}
+.t-view{display:none}
+.t-view.on{display:block}
+
+/* ── 들어가기 ── */
+.t-hero{text-align:center;padding:26px 0 16px}
+.t-hero #gate-art{display:flex;justify-content:center;margin-bottom:6px}
+.t-hero h1{font-size:1.9rem}
+.t-sub{color:var(--sub);margin-top:6px;font-size:1.05rem;line-height:1.6}
+.t-card{background:#fff;border-radius:22px;box-shadow:0 5px 0 var(--line);padding:16px}
+.t-gatecard{max-width:440px;margin:0 auto}
+.t-field{display:block;font-family:var(--title);font-size:1.05rem;margin:4px 0 6px}
+.t-input{width:100%;border:3px solid var(--line);border-radius:16px;padding:11px 13px;font-size:1.15rem;background:#fff;margin-bottom:10px}
+.t-input:focus{outline:none;border-color:var(--main-deep)}
+.t-note{color:var(--sub);font-size:.95rem;line-height:1.55;margin-bottom:6px}
+.t-btn{display:block;width:100%;margin-top:8px;border-radius:20px;min-height:54px;padding:8px 14px;background:var(--main);
+  box-shadow:0 5px 0 var(--main-deep);font-family:var(--title);font-size:1.25rem;text-align:center;transition:transform .08s,box-shadow .08s}
+.t-btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--main-deep)}
+.t-btn:disabled{opacity:.55}
+.t-msg{min-height:1.5em;margin-top:10px;color:var(--miss-ink);text-align:center;font-size:.98rem}
+
+/* ── 맨 위 ── */
+.t-demo{background:var(--main-soft);border:2px dashed var(--main-deep);border-radius:16px;padding:9px 14px;margin-bottom:12px;
+  font-family:var(--title);font-size:1rem;text-align:center}
+.t-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.t-top h1{font-size:1.55rem;display:flex;align-items:center;gap:8px}
+.t-actions{display:flex;flex-wrap:wrap;gap:8px}
+.t-chip{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:999px;background:#fff;
+  box-shadow:0 3px 0 var(--line);font-family:var(--title);font-size:.98rem;white-space:nowrap}
+.t-chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.t-chip:disabled{opacity:.55}
+.t-sum{font-size:1.05rem;color:var(--sub);margin:2px 2px 14px;line-height:1.7}
+.t-sum b{font-family:var(--title);font-weight:400;color:var(--ink);font-size:1.25rem;margin:0 1px}
+.t-sum i{font-style:normal;color:var(--line);margin:0 8px}
+
+/* ── 세 화면 고르기 ── */
+.t-tabs{display:flex;gap:8px;margin-bottom:12px}
+.t-tab{flex:1;max-width:220px;min-height:48px;border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--line);font-family:var(--title);font-size:1.1rem}
+.t-tab.on{background:var(--main);box-shadow:0 4px 0 var(--main-deep)}
+.t-pane{display:none;margin-bottom:16px}
+.t-pane.on{display:block}
+.t-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}
+.t-head h2{font-size:1.3rem;margin-right:auto}
+.t-down{background:var(--main-soft);box-shadow:0 3px 0 var(--main)}
+.t-pick{display:flex;flex-wrap:wrap;gap:6px}
+.t-pick button{min-height:38px;padding:4px 12px;border-radius:999px;background:var(--ground);font-family:var(--title);font-size:.92rem;white-space:nowrap}
+.t-pick button.on{background:var(--main)}
+.t-wrap{margin:4px 0 2px}
+.t-legend{color:var(--sub);font-size:.92rem;margin:6px 0 10px;line-height:1.6}
+
+/* ── 표 ── */
+.t-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.t-table{border-collapse:collapse;width:100%;font-size:.95rem}
+.t-table th{font-family:var(--title);font-weight:400;color:var(--sub);font-size:.88rem;white-space:nowrap;padding:6px 8px;text-align:center;
+  border-bottom:2px solid var(--line)}
+.t-table td{padding:8px 8px;text-align:center;white-space:nowrap;border-bottom:1.5px dashed var(--line)}
+.t-table th.l,.t-table td.l{text-align:left}
+.t-table tr.row{cursor:pointer}
+.t-table tr.row:hover td{background:#F7FAFE}
+.t-table tr.row.open td{background:var(--main-soft);border-bottom-color:transparent}
+.t-table td.nm{font-family:var(--title);font-size:1.05rem;position:sticky;left:0;background:#fff;z-index:1;max-width:9em;overflow:hidden;text-overflow:ellipsis}
+.t-table th.nm{position:sticky;left:0;background:#fff;z-index:1;text-align:left}
+.t-table tr.row.open td.nm{background:var(--main-soft)}
+.t-table td.nm::before{content:"";display:inline-block;width:0;height:0;border-left:7px solid var(--main-deep);border-top:5px solid transparent;border-bottom:5px solid transparent;margin-right:7px;transition:transform .12s}
+.t-table tr.row.open td.nm::before{transform:rotate(90deg)}
+.t-table td.dim{color:var(--sub);font-size:.9rem}
+.t-table td b{font-family:var(--title);font-weight:400;font-size:1.05rem}
+.t-table td small{color:var(--sub);font-size:.88rem;margin-left:3px}
+.t-table td.sen{white-space:normal;min-width:15em;text-align:left;font-family:var(--title);font-size:1.08rem;line-height:1.4}
+.t-table td.sen small{display:block;font-family:var(--body);margin:1px 0 0}
+.t-table td.rk{font-family:var(--title);color:var(--main-deep);width:2.4em}
+.t-table td.hot b{color:var(--miss-ink)}
+.vchip{display:inline-block;padding:2px 9px;border-radius:999px;font-family:var(--title);font-size:.9rem;white-space:nowrap}
+.pbar{display:inline-block;vertical-align:middle;width:74px;height:10px;border-radius:999px;background:#F1F5FA;overflow:hidden;margin-right:6px}
+.pbar i{display:block;height:100%;border-radius:999px;background:var(--good)}
+.t-table tr.more td{background:#FFFCF0;text-align:left;white-space:normal;padding:10px 12px 14px;border-bottom:2px solid var(--line)}
+.t-empty{color:var(--sub);text-align:center;padding:22px 0}
+
+/* 펼친 줄: 마을별 칸 */
+.vgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.vcell{border-radius:14px;padding:7px 6px;text-align:center;background:#F4F7FB;min-width:0}
+.vcell.done{background:#fff;box-shadow:inset 0 0 0 2px var(--line)}
+.vcell .vn{display:block;font-family:var(--title);font-size:.9rem;border-radius:999px;padding:1px 6px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vcell .vs{font-family:var(--title);font-size:1rem;letter-spacing:1px;color:#DCE4EE}
+.vcell .vs b{color:#F2B21B;font-weight:400}
+.vcell .vs u{color:#FF9A3C;text-decoration:none}
+.vcell .vc{display:block;color:var(--sub);font-size:.88rem}
+.t-table tr.more td > .more{position:sticky;left:12px;width:var(--mw,auto);max-width:100%}
+@media (min-width:1000px){.vgrid{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.more h3{font-family:var(--title);font-weight:400;font-size:1rem;margin:12px 0 6px;color:var(--sub)}
+.more h3:first-child{margin-top:0}
+.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.pair{background:#fff;border-radius:14px;padding:8px 11px;box-shadow:inset 0 0 0 2px var(--line);line-height:1.5}
+.pair span{display:inline-block;width:3.6em;color:var(--sub);font-size:.88rem}
+.pair b{font-family:var(--title);font-weight:400;font-size:1.05rem}
+.pair .mine b{color:var(--miss-ink)}
+.pair em{font-style:normal;color:var(--sub);font-size:.88rem;display:block}
+
+/* 펼친 줄: 학생들이 쓴 틀린 답 */
+.wchips{display:flex;flex-wrap:wrap;gap:7px}
+.wchip{display:inline-flex;align-items:baseline;gap:6px;background:var(--miss-soft);box-shadow:inset 0 0 0 2px var(--miss);border-radius:14px;padding:6px 11px;
+  font-family:var(--title);font-size:1.08rem}
+.wchip small{font-family:var(--body);color:var(--miss-ink);font-size:.9rem}
+.wchip.skip{background:#F4F7FB;box-shadow:inset 0 0 0 2px var(--line);color:var(--sub)}
+.wchip.skip small{color:var(--sub)}
+.wchip .x{color:var(--miss-ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+
+/* ── 글자 갈래별 ── */
+.krow{display:grid;grid-template-columns:11.5em 1fr 8.5em;gap:6px 12px;align-items:center;padding:12px 2px;border-bottom:1.5px dashed var(--line)}
+.krow:last-child{border-bottom:none}
+.krow .kn{font-family:var(--title);font-size:1.1rem;line-height:1.3}
+.krow .kn small{display:block;font-family:var(--body);color:var(--sub);font-size:.88rem}
+.krow .kbar{height:20px;border-radius:999px;background:#F1F5FA;overflow:hidden}
+.krow .kbar i{display:block;height:100%;border-radius:999px;background:var(--miss);min-width:0}
+.krow.soft .kbar i{background:#C9D3DF}
+.krow .kc{color:var(--sub);font-size:.92rem;text-align:right;white-space:nowrap}
+.krow .kc b{font-family:var(--title);font-weight:400;color:var(--ink);font-size:1.15rem}
+.krow .kex{grid-column:2 / -1;color:var(--sub);font-size:.92rem;line-height:1.7}
+.krow .kex span{display:inline-block;background:#F7FAFE;border-radius:10px;padding:1px 9px;margin:2px 6px 2px 0;white-space:nowrap}
+.krow .kex span b{font-family:var(--title);font-weight:400;color:var(--miss-ink)}
+.krow .kex span i{font-style:normal;font-family:var(--title);color:var(--ink)}
+
+.t-ver{color:var(--sub);font-size:.9rem;text-align:center;margin-top:6px}
+
+@media (max-width:700px){
+  #t-app{padding:12px 10px 50px}
+  .t-top h1{font-size:1.3rem}
+  .t-tab{font-size:1rem}
+  .krow{grid-template-columns:1fr auto}
+  .krow .kbar{grid-column:1 / -1;order:3}
+  .krow .kex{grid-column:1 / -1;order:4}
+  .vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pairs{grid-template-columns:1fr}
+}

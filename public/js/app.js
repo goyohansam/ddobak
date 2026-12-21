@@ -1,4 +1,4 @@
-// 또박또박 받아쓰기 v2.0 — 앱 동작
+// 또박또박 받아쓰기 v2.1 — 앱 동작
 // 기록은 문장을 확인할 때마다 이 기기에 바로 적고, 서버(파이어베이스)에는 틈틈이 보냅니다.
 (function () {
   'use strict';
@@ -16,10 +16,22 @@
   function now() { return Date.now(); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function num(x, d) { return typeof x === 'number' && isFinite(x) ? x : (d || 0); }
-  function today() {
-    var d = new Date();
-    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  function dstr(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function today() { return dstr(new Date()); }
+  // 이번 주 월요일부터 일요일까지
+  function weekDays() {
+    var d = new Date(), out = [];
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    for (var i = 0; i < 7; i++) { out.push(dstr(d)); d.setDate(d.getDate() + 1); }
+    return out;
   }
+  function addDay(list, d) {
+    if (list.indexOf(d) >= 0) return;
+    list.push(d); list.sort();
+    if (list.length > 400) list.splice(0, list.length - 400);
+  }
+  function dayList(a) { return Array.isArray(a) ? a.filter(function (x) { return /^\d{4}-\d\d-\d\d$/.test(x); }).slice(-400) : []; }
 
   // ═══════════ 문장 ═══════════
   function item(id) {
@@ -34,9 +46,11 @@
   // lv[n]   = { b: 가장 많이 맞힌 개수, s: 별, c: 통과한 횟수, h: 틀린 적 있음, o: 극복 }
   // it[id]  = { t: 쓴 횟수, w: 틀린 횟수, last: 가장 최근에 틀리게 쓴 답, at }
   // wrong[id] = { on: 1(내 공책에 있음) | 0(지워짐), at }
+  // it[id].h = 힌트를 쓴 적 있음(선생님 화면에서만 봅니다)
   // fr[이름] = 이사 온 마을 번호 / days = 걸은 날 / fin = 완주한 때 / prog = 쓰다가 쉬는 자리
+  // ex.daily = 오늘의 받아쓰기를 끝낸 날 / ex.kid = 아이와 함께 한 날
   function newState(nick, key) {
-    return { v: 1, nick: nick, key: key, lv: {}, it: {}, wrong: {}, fr: {}, days: [], fin: 0, prog: null, at: now(), dirty: true };
+    return { v: 1, nick: nick, key: key, lv: {}, it: {}, wrong: {}, fr: {}, days: [], fin: 0, prog: null, ex: { daily: [], kid: [] }, at: now(), dirty: true };
   }
   function cleanProg(p) {
     if (!p || typeof p !== 'object' || !num(p.at)) return null;
@@ -62,7 +76,7 @@
     }
     for (k in (d.it || {})) {
       x = d.it[k];
-      if (/^\d+-\d+$/.test(k) && x && typeof x === 'object') st.it[k] = { t: num(x.t), w: num(x.w), last: typeof x.last === 'string' ? x.last.slice(0, 80) : '', at: num(x.at) };
+      if (/^\d+-\d+$/.test(k) && x && typeof x === 'object') st.it[k] = { t: num(x.t), w: num(x.w), last: typeof x.last === 'string' ? x.last.slice(0, 80) : '', at: num(x.at), h: x.h ? 1 : 0 };
     }
     for (k in (d.wrong || {})) {
       x = d.wrong[k];
@@ -72,6 +86,7 @@
     if (Array.isArray(d.days)) st.days = d.days.filter(function (s) { return /^\d{4}-\d\d-\d\d$/.test(s); }).slice(-400);
     st.fin = num(d.fin);
     st.prog = cleanProg(d.prog);
+    if (d.ex && typeof d.ex === 'object') st.ex = { daily: dayList(d.ex.daily), kid: dayList(d.ex.kid) };
     st.at = num(d.at, now());
     return st;
   }
@@ -93,7 +108,7 @@
       x = a.it[k]; y = b.it[k];
       if (!x || !y) { m.it[k] = x || y; continue; }
       var later = (y.at || 0) > (x.at || 0) ? y : x;
-      m.it[k] = { t: Math.max(x.t, y.t), w: Math.max(x.w, y.w), last: later.last || x.last || y.last || '', at: later.at };
+      m.it[k] = { t: Math.max(x.t, y.t), w: Math.max(x.w, y.w), last: later.last || x.last || y.last || '', at: later.at, h: (x.h || y.h) ? 1 : 0 };
     }
     ids = {};
     for (k in a.wrong) ids[k] = 1;
@@ -109,6 +124,11 @@
     m.days = Object.keys(days).sort().slice(-400);
     m.fin = a.fin && b.fin ? Math.min(a.fin, b.fin) : (a.fin || b.fin || 0);
     m.prog = !a.prog ? b.prog : !b.prog ? a.prog : ((b.prog.at || 0) > (a.prog.at || 0) ? b.prog : a.prog);
+    ['daily', 'kid'].forEach(function (f) {
+      var set = {};
+      ((a.ex || {})[f] || []).concat((b.ex || {})[f] || []).forEach(function (d) { set[d] = 1; });
+      m.ex[f] = Object.keys(set).sort().slice(-400);
+    });
     m.at = Math.max(a.at || 0, b.at || 0);
     return m;
   }
@@ -147,7 +167,7 @@
   // ═══════════ 화면 바꾸기 ═══════════
   function show(name) {
     view = name;
-    ['login', 'home', 'quiz', 'result', 'note'].forEach(function (v) { $('view-' + v).classList.toggle('hidden', v !== name); });
+    ['login', 'home', 'quiz', 'result', 'note', 'kid'].forEach(function (v) { $('view-' + v).classList.toggle('hidden', v !== name); });
     var nav = name === 'home' || name === 'note';
     $('nav').classList.toggle('hidden', !nav);
     Array.prototype.forEach.call($('nav').children, function (b) { b.classList.toggle('on', b.dataset.go === name); });
@@ -289,7 +309,43 @@
     var w = wrongIds().length;
     $('nav-n').textContent = w;
     $('nav-n').classList.toggle('hidden', !w);
+    renderDaily();
     renderMap();
+  }
+
+  // ═══════════ 오늘의 받아쓰기 · 이번 주 발자국 ═══════════
+  var WD = ['월', '화', '수', '목', '금', '토', '일'];
+  function dailyDone() { return S.ex.daily.indexOf(today()) >= 0; }
+  function footHtml() {
+    var t = today();
+    return '<div class="foot">' + weekDays().map(function (d, i) {
+      var on = S.ex.daily.indexOf(d) >= 0;
+      return '<div class="' + (on ? 'on' : '') + (d === t ? ' today' : '') + '"><span>' + (on ? Art.S(26, 40, 38, Art.paw('#E3AC2F')) : '') + '</span>' + WD[i] + '</div>';
+    }).join('') + '</div>';
+  }
+  // 고르는 차례: 내 공책의 틀린 문장(오래된 것부터) → 통과한 마을의 문장 가운데 쓴 지 오래된 것
+  function dailyIds() {
+    var max = RULE.daily || 5, out = wrongIds().slice(0, max), pool = [], n;
+    for (n = 1; n <= LAST; n++) if (L(n).c > 0) pool = pool.concat(idsOf(n));
+    pool = pool.filter(function (id) { return out.indexOf(id) < 0; });
+    pool.sort(function (a, b) { return ((S.it[a] || {}).at || 0) - ((S.it[b] || {}).at || 0); });
+    return out.concat(pool).slice(0, max);
+  }
+  function renderDaily() {
+    var box = $('daily');
+    if (L(1).c === 0) { box.classList.add('hidden'); return; }     // 첫 마을을 통과한 뒤부터
+    var done = dailyDone();
+    box.classList.remove('hidden');
+    box.innerHTML = '<div class="d-top"><div><b>오늘의 받아쓰기</b><small>' +
+      (done ? '오늘 발자국을 찍었어요!' : (RULE.daily || 5) + '문장 · 끝내면 발자국이 찍혀요') + '</small></div>' +
+      '<button class="d-go' + (done ? ' done' : '') + '" id="daily-go">' + (done ? '한 번 더' : '시작') + '</button></div>' + footHtml();
+  }
+  function startDaily() {
+    var ids = dailyIds();
+    if (!ids.length) return;
+    Snd.unlock();
+    Q = newQ('daily', 0, ids);
+    enterQuiz();
   }
 
   function renderMap() {
@@ -394,7 +450,7 @@
     var h = '';
     if (p && p.lv === n) h += '<button class="btn" data-act="resume">이어서 쓰기 (' + answered(p) + '/' + p.f.length + ')</button><button class="btn soft" data-act="fresh">처음부터 다시</button>';
     else h += '<button class="btn" data-act="fresh">' + (rec.c > 0 ? '한 번 더 걷기' : '시작') + '</button>';
-    if (n === LAST && S.fin) h += '<button class="btn soft" data-act="finale">완주 축하 다시 보기</button>';
+    if (n === LAST && S.fin) h += '<button class="btn soft" data-act="cert">완주 증서 보기</button><button class="btn soft" data-act="finale">완주 축하 다시 보기</button>';
     $('plate-btns').innerHTML = h;
     $('plate').classList.remove('hidden');
   }
@@ -433,7 +489,7 @@
   }
   function enterQuiz() {
     show('quiz');
-    $('q-where').textContent = Q.mode === 'note' ? '내 공책' : V[Q.lv].name;
+    $('q-where').textContent = Q.mode === 'note' ? '내 공책' : Q.mode === 'daily' ? '오늘의 받아쓰기' : V[Q.lv].name;
     loadItem();
   }
   function cur() { return item(Q.ids[Q.idx]); }
@@ -529,6 +585,8 @@
     }).join('');
     return ring ? '<span class="ringed">' + h + RING + '</span>' : h;
   }
+  // 한 줄 도움말: data.js 의 RULE.tips 가 true 이거나, 주소 끝에 ?tips 를 붙여 열었을 때만 보입니다.
+  function tipsOn() { return !!(window.TIPS && (RULE.tips || /[?&]tips\b/.test(location.search))); }
   // 채점 결과 보여 주기. live = 방금 확인한 것(소리·움직임 있음)
   function feedback(g, live) {
     var it = cur(), i = Q.idx, inp = $('q-input');
@@ -536,6 +594,9 @@
     $('q-cells').innerHTML = cellsHtml(g.cells, g.kind === 'ok');
     var why = $('q-why'), right = $('q-right');
     why.className = 'why'; why.textContent = ''; right.classList.add('hidden');
+    var tip = tipsOn() ? window.TIPS[it.id] : '';
+    $('q-tip').classList.toggle('hidden', !tip);
+    $('q-tip').innerHTML = tip ? Art.ddo('normal', 38) + '<span>' + esc(tip) + '</span>' : '';
     if (g.kind === 'ok') {
       $('q-ddo').innerHTML = Art.ddo('happy', 96, live ? 'hop' : '');
       setSay(Q.f[i] === 1 ? '또박또박 잘 썼어요!' : '다시 써서 맞혔어요!', 'good');
@@ -610,6 +671,8 @@
   function useHint() {
     if (!Q) return;
     Q.h[Q.idx] = Math.min(3, Q.h[Q.idx] + 1);
+    var id = cur().id;
+    (S.it[id] || (S.it[id] = { t: 0, w: 0, last: '', at: 0 })).h = 1;     // 힌트를 쓴 문장(별에는 영향 없음)
     drawHint();
     saveProg();
     focusInput();
@@ -638,10 +701,10 @@
     var res = {
       mode: Q.mode, lv: Q.lv, total: total, cnt: cnt, ids: Q.ids.slice(), mine: Q.w.slice(),
       wrong: Q.ids.filter(function (_, i) { return Q.f[i] !== 1; }),
-      pass: false, stars: 0, firstPass: false, over: false, friend: '', finale: false
+      pass: false, stars: 0, firstPass: false, over: false, friend: '', finale: false, footNew: false
     };
-    var n, k;
-    if (Q.mode !== 'note') {
+    var n, k, journey = Q.mode === 'level' || Q.mode === 'retry';     // 마을 여행(별·통과에 닿는 것)
+    if (journey) {
       var r = L(Q.lv);
       r = { b: r.b, s: r.s, c: r.c, h: r.h, o: r.o };
       if (Q.mode === 'level') {
@@ -672,7 +735,8 @@
       for (k in S.wrong) if (S.wrong[k].on && k.indexOf(n + '-') === 0) { left = true; break; }
       if (!left) { rr.o = 1; res.over = true; }
     }
-    var fn = Q.mode !== 'note' && res.firstPass ? V[Q.lv].friend : '';
+    var fn = journey && res.firstPass ? V[Q.lv].friend : '';
+    if (Q.mode === 'daily') { res.footNew = !dailyDone(); addDay(S.ex.daily, today()); }
     if (fn && !S.fr[fn]) { S.fr[fn] = Q.lv; res.friend = fn; }
     if (!S.fin && allDone()) { S.fin = now(); res.finale = true; }
     var d = today();
@@ -693,7 +757,7 @@
   }
   function showResult(res) {
     show('result');
-    var note = res.mode === 'note', perfect = res.cnt === res.total, i, h = '';
+    var daily = res.mode === 'daily', note = res.mode === 'note' || daily, perfect = res.cnt === res.total, i, h = '';
     $('r-art').innerHTML = Art.ddo(res.pass || (note && perfect) ? 'cheer' : 'normal', 120) +
       (perfect && res.mode === 'level' ? '<div class="stampwrap">' + Art.S(78, 60, 60, Art.stamp('참', '잘했어요')) + '</div>' : '');
     if (!note) for (i = 0; i < 3; i++) h += Art.starIco(42, i < res.stars ? '#FFC93C' : '#DCE4EE');
@@ -701,12 +765,14 @@
     $('r-stars').innerHTML = h;
     $('r-big').textContent = res.total + '문장 중 ' + res.cnt + '문장';
     var sub;
-    if (note) sub = perfect ? '다시 볼 문장을 모두 맞혔어요!' : '틀렸던 문장과 다시 만났어요.';
+    if (daily) sub = res.footNew ? '오늘의 발자국을 찍었어요!' : '오늘도 한 번 더 걸었어요!';
+    else if (note) sub = perfect ? '다시 볼 문장을 모두 맞혔어요!' : '틀렸던 문장과 다시 만났어요.';
     else if (res.pass) sub = '‘' + V[res.lv].name + '’ 통과!' + (res.mode === 'retry' ? ' 틀린 문장을 모두 다시 썼어요.' : '');
     else sub = res.mode === 'retry' ? '조금만 더! 다시 써 볼까요?' : '한 번 더 걸어 볼까요? ' + RULE.pass + '문장을 맞히면 다음 마을이 열려요.';
     if (res.over) sub += ' 극복 별도 받았어요!';
     $('r-sub').textContent = sub;
 
+    $('r-foot').innerHTML = daily ? '<div class="card"><div class="t">이번 주 발자국</div>' + footHtml() + '</div>' : '';
     $('r-wrong').classList.toggle('hidden', !res.wrong.length);
     $('r-wrong-t').textContent = '다시 볼 문장 ' + res.wrong.length + '개';
     $('r-wrong-list').innerHTML = res.wrong.map(function (id) { return pairHtml(id, res.mine[res.ids.indexOf(id)]); }).join('');
@@ -717,12 +783,16 @@
     if (res.mode === 'level') $('r-read-list').innerHTML = readHtml(res.lv);
 
     var b = '';
-    if (note) {
+    if (daily) {
+      b += '<button class="btn" data-act="home">지도로</button>';
+      if (wrongIds().length) b += '<button class="btn soft" data-act="note">내 공책으로</button>';
+    } else if (note) {
       b += '<button class="btn" data-act="note">내 공책으로</button>';
       if (wrongIds().length) b += '<button class="btn soft" data-act="again-note">다시 써 보기</button>';
     } else if (res.pass) {
       b += '<button class="btn" data-act="home">지도로</button>';
       if (res.mode === 'level') b += '<button class="btn soft" data-act="again">한 번 더</button>';
+      b += '<button class="btn soft" data-act="kid">아이에게 불러 주기</button>';
     } else {
       var part = res.wrong.length < idsOf(res.lv).length;     // 전부 틀렸으면 '처음부터'와 같으니 단추를 하나로
       if (part) b += '<button class="btn" data-act="retry">틀린 문장만 다시 쓰기</button>';
@@ -752,7 +822,7 @@
   // 종이 꽃가루는 마을을 처음 통과한 날과 완주한 날에만
   async function celebrate(res) {
     if (res.pass && res.firstPass) { confetti(40, 2600); Snd.fanfare(); }
-    else if (res.pass || (res.mode === 'note' && res.cnt === res.total)) Snd.good();
+    else if (res.pass || res.mode === 'daily' || (res.mode === 'note' && res.cnt === res.total)) Snd.good();
     if (res.friend) {
       await new Promise(function (r) { setTimeout(r, 900); });
       if (view !== 'result') return;
@@ -763,7 +833,8 @@
     }
     if (res.finale) {
       await new Promise(function (r) { setTimeout(r, 700); });
-      showFinale();
+      await showFinale();
+      showCert();
     }
   }
   function showFinale() {
@@ -778,6 +849,123 @@
       yes: '고마워요'
     });
   }
+
+  // ═══════════ 아이와 함께: 엄마가 선생님 ═══════════
+  // 엄마가 문장을 읽어 주고, 아이는 종이에 받아씁니다. 기록에는 함께 한 날만 남습니다(아이 이름·점수는 받지 않음).
+  var K = null;
+  function startKid(lv, back) {
+    Snd.unlock();
+    K = { lv: lv, q: idsOf(lv), i: 0, again: {}, back: back || 'note' };
+    show('kid');
+    drawKid();
+  }
+  function drawKid() {
+    var it = item(K.q[K.i]);
+    $('k-count').textContent = (K.i + 1) + ' / ' + K.q.length;
+    $('k-count').classList.remove('hidden');
+    $('k-body').innerHTML =
+      '<p class="k-guide">소리 내어 읽어 주세요.<br>아이는 종이에 받아써요.</p>' +
+      '<div class="card k-card">' + (it.pic ? Art.hint(it.pic, 64) : '') + '<b>' + esc(it.a) + '</b>' +
+      '<button class="lb" data-k="listen"><span>' + Art.S(30, 38, 28, Art.speaker(false)) + '</span>먼저 들어 보기</button></div>' +
+      '<p class="k-guide small">아이가 다 쓰면 화면의 글과 맞대어 보세요.</p>' +
+      '<div class="two"><button class="btn soft" data-k="again">다시 한 번</button><button class="btn" data-k="ok">동그라미</button></div>';
+    window.scrollTo(0, 0);
+  }
+  function kidStep(act) {
+    if (!K) return;
+    var id = K.q[K.i];
+    if (act === 'listen') { var it = item(id); Snd.say(it.id, it.a, false); return; }
+    Snd.stop();
+    if (act === 'again') {
+      if (!K.again[id]) { K.again[id] = 1; K.q.push(id); toast('맨 뒤에 한 번 더 나와요'); }     // 같은 문장은 한 번만 더
+    } else Snd.good();
+    K.i++;
+    if (K.i >= K.q.length) endKid(); else drawKid();
+  }
+  function endKid() {
+    addDay(S.ex.kid, today());
+    touch();
+    syncNow();
+    $('k-count').classList.add('hidden');
+    $('k-body').innerHTML = '<div class="k-end"><div class="art">' + Art.ddo('cheer', 130) +
+      '<div class="stampwrap">' + Art.S(84, 60, 60, Art.stamp('함께', '도장')) + '</div></div>' +
+      '<h3>오늘은 엄마가 선생님!</h3><p>‘' + esc(V[K.lv].name) + '’ 문장을 아이와 함께 썼어요.<br>함께 한 날 ' + S.ex.kid.length + '일</p></div>' +
+      '<div class="stack"><button class="btn" data-k="home">지도로</button><button class="btn soft" data-k="note">내 공책으로</button></div>';
+    Snd.fanfare();
+    K.done = true;
+  }
+  function leaveKid(to) {
+    Snd.stop();
+    var back = to || (K && K.back) || 'note';
+    K = null;
+    if (back === 'home') showHome(); else showNote();
+  }
+
+  // ═══════════ 완주 증서 ═══════════
+  function certDate(ts) { var d = new Date(ts || now()); return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
+  // 그림(또박이·친구들)은 SVG로, 글자는 그 위에 따로 써서 한 장의 그림 파일(PNG)로 만듭니다.
+  function makeCert() {
+    var W = 1080, H = 1350, s = '', i;
+    var who = S.nick + ' 님', when = certDate(S.fin);
+    var lines = ['완주 증서', '또박또박 글쓰기 여행', who, '열 개 마을을 모두 여행했어요.', '끝까지 또박또박 걸은 것을 축하해요!', when];
+    s += '<rect width="1080" height="1350" fill="#EAF4FD"/>';
+    for (i = 0; i < 60; i++) s += '<circle cx="' + (40 + (i % 6) * 200) + '" cy="' + (40 + Math.floor(i / 6) * 140) + '" r="7" fill="#fff"/>';
+    s += '<rect x="48" y="48" width="984" height="1254" rx="64" fill="#fff" stroke="#FFD76A" stroke-width="16"/>';
+    s += '<rect x="82" y="82" width="916" height="1186" rx="42" fill="none" stroke="#E3AC2F" stroke-width="4" stroke-dasharray="2 16" stroke-linecap="round"/>';
+    s += '<ellipse cx="540" cy="868" rx="350" ry="52" fill="#DDF3E4"/>';
+    s += Art.star(170, 190, 26) + Art.star(910, 190, 26) + Art.star(236, 268, 14, '#FF9A3C') + Art.star(844, 268, 14, '#FF9A3C');
+    s += Art.flower(190, 860, 16, '#FBCFE0') + Art.flower(890, 860, 16, '#DDD8FB') + Art.flower(250, 884, 11, '#FFE9A8') + Art.flower(830, 884, 11, '#C6DDFA');
+    s += Art.G(Art.ddobak('cheer'), 540 - 165, 500, 3.3);
+    Object.keys(FR).forEach(function (name, k) { s += Art.G(Art.friend(name), 97 + k * 99, 900, 1.16); });
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + s + '</svg>';
+    return new Promise(function (res, rej) {
+      var img = new Image();
+      img.onload = function () {
+        var cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        var x = cv.getContext('2d');
+        x.drawImage(img, 0, 0, W, H);
+        function write() {
+          try {
+            var T = '"Jua", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif', B = '"Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+            x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+            x.fillStyle = '#2E2A35'; x.font = '104px ' + T; x.fillText(lines[0], 540, 250);
+            x.fillStyle = '#5A667A'; x.font = '40px ' + B; x.fillText(lines[1], 540, 318);
+            x.font = '80px ' + T;
+            var w = Math.min(820, x.measureText(who).width + 80);
+            x.fillStyle = '#FFF4CF'; x.beginPath();
+            if (x.roundRect) x.roundRect(540 - w / 2, 362, w, 116, 58); else x.rect(540 - w / 2, 362, w, 116);
+            x.fill();
+            x.fillStyle = '#2E2A35'; x.fillText(who, 540, 448, 780);
+            x.font = '42px ' + B; x.fillText(lines[3], 540, 1080); x.fillText(lines[4], 540, 1140);
+            x.fillStyle = '#5A667A'; x.font = '40px ' + T; x.fillText(when, 540, 1222);
+            res(cv.toDataURL('image/png'));
+          } catch (e) { rej(e); }
+        }
+        // 글꼴이 준비된 뒤에 씁니다(안 되면 기기 글꼴로)
+        var all = lines.join('');
+        if (document.fonts && document.fonts.load) {
+          Promise.all([document.fonts.load('80px Jua', all), document.fonts.load('40px "Gowun Dodum"', all)]).then(write, write);
+        } else write();
+      };
+      img.onerror = function () { rej(new Error('image')); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  }
+  function showCert() {
+    if (!S || !S.fin) return;
+    $('cert-img').innerHTML = '<p class="fine">증서를 그리고 있어요…</p>';
+    $('cert-save').classList.add('hidden');
+    $('cert').classList.remove('hidden');
+    makeCert().then(function (url) {
+      $('cert-img').innerHTML = '<img alt="' + esc(S.nick) + ' 님의 완주 증서" src="' + url + '">';
+      $('cert-save').href = url;
+      $('cert-save').classList.remove('hidden');
+    }, function () {
+      $('cert-img').innerHTML = '<p class="fine">이 기기에서는 증서 그림을 만들지 못했어요.</p>';
+    });
+  }
+  function closeCert() { $('cert').classList.add('hidden'); }
 
   // ═══════════ 내 공책 ═══════════
   function showNote() {
@@ -800,9 +988,11 @@
     for (n = 1; n <= LAST; n++) {
       if (L(n).c === 0) continue;
       any = true;
-      h += '<details class="card read" style="margin-top:10px"><summary>' + esc(V[n].name) + '</summary><div>' + readHtml(n) + '</div></details>';
+      h += '<details class="card read" style="margin-top:10px"><summary>' + esc(V[n].name) + '</summary><div>' + readHtml(n) +
+        '<button class="btn soft" data-kid="' + n + '">이 마을 문장 불러 주기</button></div></details>';
     }
-    h += any ? '<p class="fine" style="margin:10px 4px 0">연습한 문장을 아이에게 천천히 불러 주세요. 엄마가 선생님이에요!</p>'
+    h += any ? '<p class="fine" style="margin:10px 4px 0">연습한 문장을 아이에게 천천히 불러 주세요. 엄마가 선생님이에요!' +
+      (S.ex.kid.length ? ' · 함께 한 날 ' + S.ex.kid.length + '일' : '') + '</p>'
       : '<p class="fine" style="margin:8px 4px 0">마을을 통과하면 그 마을의 문장 카드가 생겨요.</p>';
     // 우리 마을 친구
     h += '<p class="n-sec">우리 마을 친구</p>';
@@ -812,10 +1002,14 @@
     $('note-body').innerHTML = h;
     var go = $('note-go');
     if (go) go.addEventListener('click', startNote);
+    Array.prototype.forEach.call($('note-body').querySelectorAll('[data-kid]'), function (b) {
+      b.addEventListener('click', function () { startKid(+b.dataset.kid, 'note'); });
+    });
   }
 
   // ═══════════ 서버와 맞추기 ═══════════
   var SYNC = null, syncOff = false, syncP = null, syncT = 0, syncing = false, syncedAt = 0, syncTries = 0, syncErr = '';
+  var plainDoc = false;   // 서버 규칙이 예전 것이라 덧붙이는 기록(ex)을 받지 않을 때 true
 
   function startSync() {
     var cfg = window.FIREBASE_CONFIG;
@@ -854,6 +1048,7 @@
   function toDoc(mg) {
     var d = { v: 1, nick: mg.nick, lv: mg.lv, it: mg.it, wrong: mg.wrong, fr: mg.fr, days: mg.days, fin: mg.fin || 0, at: mg.at };
     if (mg.prog) d.prog = mg.prog;
+    if (!plainDoc && mg.ex && (mg.ex.daily.length || mg.ex.kid.length)) d.ex = mg.ex;
     return d;
   }
   // 서버 기록과 이 기기 기록을 합쳐서 양쪽에 똑같이 적습니다.
@@ -877,6 +1072,8 @@
     }).catch(function (e) {
       syncing = false;
       syncErr = (e && e.code) || 'fail';
+      // 새 규칙을 아직 게시하지 않았으면 발자국·함께 한 날은 빼고 보냅니다(이 기기에는 그대로 남아 있음).
+      if (syncErr === 'permission-denied' && !plainDoc && S && (S.ex.daily.length || S.ex.kid.length)) { plainDoc = true; syncNow(); return; }
       scheduleSync(45000);
     });
   }
@@ -907,6 +1104,7 @@
     $('hero-art').innerHTML = Art.ddo('normal', 150, 'hop');
     $('q-quit').innerHTML = Art.ico('back');
     $('plate-x').innerHTML = Art.ico('close');
+    $('k-quit').innerHTML = Art.ico('back');
     $('ico-play').innerHTML = Art.S(30, 38, 28, Art.speaker(false));
     $('ico-slow').innerHTML = Art.S(30, 38, 28, Art.speaker(true));
     $('hub-1').href = $('hub-2').href = $('hub-3').href = window.HUB_URL;
@@ -920,6 +1118,15 @@
     $('in-pin').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); });
 
     $('btn-go').addEventListener('click', function () { var p = prog(); startLevel(p ? p.lv : nextLv(), false); });
+    $('daily').addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#daily-go')) startDaily(); });
+    $('k-quit').addEventListener('click', function () { leaveKid(); });
+    $('k-body').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-k]') : null;
+      if (!b) return;
+      if (b.dataset.k === 'home' || b.dataset.k === 'note') leaveKid(b.dataset.k); else kidStep(b.dataset.k);
+    });
+    $('cert-close').addEventListener('click', closeCert);
+    $('cert').addEventListener('click', function (e) { if (e.target === this) closeCert(); });
     function mapHit(t) {
       var g = t.closest ? t.closest('.hit') : null;
       if (!g) return false;
@@ -939,6 +1146,7 @@
       if (act === 'resume') startLevel(plateN, false);
       else if (act === 'fresh') startLevel(plateN, true);
       else if (act === 'finale') showFinale();
+      else if (act === 'cert') showCert();
     });
 
     $('q-quit').addEventListener('click', quit);
@@ -960,6 +1168,7 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         if (!$('ask').classList.contains('hidden')) { if (!$('ask-no').classList.contains('hidden')) closeAsk(false); }
+        else if (!$('cert').classList.contains('hidden')) closeCert();
         else if (!$('plate').classList.contains('hidden')) closePlate();
         else if (!$('set').classList.contains('hidden')) closeSet();
         return;
@@ -979,6 +1188,7 @@
       else if (act === 'again') startLevel(r.lv, true);
       else if (act === 'retry') startRetry(r.lv, r.wrong);
       else if (act === 'again-note') startNote();
+      else if (act === 'kid') startKid(r.lv, 'home');
     });
 
     $('nav').addEventListener('click', function (e) {

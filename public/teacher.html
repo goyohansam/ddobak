@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#EAF4FD">
+<title>또박또박 받아쓰기 · 선생님</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/teacher.css?v=__V__">
+</head>
+<body>
+<div id="t-app">
+
+  <!-- 들어가기 -->
+  <section id="t-gate" class="t-view on">
+    <div class="t-hero">
+      <div id="gate-art"></div>
+      <h1>또박또박 받아쓰기 · 선생님</h1>
+      <p class="t-sub" id="gate-sub">연결하고 있어요…</p>
+    </div>
+    <div class="t-card t-gatecard hidden" id="gate-card">
+      <label class="t-field" for="t-code" id="gate-label">선생님 번호</label>
+      <input class="t-input" type="password" id="t-code" autocomplete="off" maxlength="40">
+      <div class="hidden" id="gate-again">
+        <label class="t-field" for="t-code2">한 번 더</label>
+        <input class="t-input" type="password" id="t-code2" autocomplete="off" maxlength="40">
+      </div>
+      <p class="t-note hidden" id="gate-note"></p>
+      <button class="t-btn" id="t-enter">들어가기</button>
+      <p class="t-msg" id="gate-msg" role="status"></p>
+    </div>
+  </section>
+
+  <!-- 기록 보기 -->
+  <section id="t-main" class="t-view">
+    <p class="t-demo hidden" id="t-demo">체험 화면이에요. 지어낸 기록입니다. (실제 학생 기록이 아니에요)</p>
+    <div class="t-top">
+      <h1><span id="top-art"></span>또박또박 받아쓰기 · 선생님</h1>
+      <div class="t-actions">
+        <button class="t-chip" id="t-refresh">새로 고침</button>
+        <a class="t-chip" href="./">학생 화면</a>
+        <button class="t-chip" id="t-leave">나가기</button>
+      </div>
+    </div>
+    <p class="t-sum" id="t-sum"></p>
+
+    <div class="t-tabs" id="t-tabs" role="tablist">
+      <button class="t-tab on" data-tab="stu" role="tab">학생별</button>
+      <button class="t-tab" data-tab="sen" role="tab">문장별</button>
+      <button class="t-tab" data-tab="kind" role="tab">글자 갈래별</button>
+    </div>
+
+    <!-- 학생별 -->
+    <div class="t-card t-pane on" id="pane-stu">
+      <div class="t-head">
+        <h2>학생별 진도</h2>
+        <div class="t-pick" id="t-sort">
+          <button class="on" data-sort="recent">최근에 온 순</button>
+          <button data-sort="name">별명 순</button>
+          <button data-sort="walk">많이 걸은 순</button>
+        </div>
+        <button class="t-chip t-down" id="csv-stu">엑셀로 받기</button>
+      </div>
+      <p class="t-legend">줄을 누르면 그 학생의 마을별 기록과 내 공책에 남은 문장이 펼쳐져요.</p>
+      <div class="t-scroll"><table class="t-table" id="tb-stu"></table></div>
+      <p class="t-empty hidden" id="empty-stu">아직 들어온 학생이 없어요.</p>
+    </div>
+
+    <!-- 문장별 -->
+    <div class="t-card t-pane" id="pane-sen">
+      <div class="t-head">
+        <h2>많이 틀린 문장</h2>
+        <button class="t-chip t-down" id="csv-sen">엑셀로 받기</button>
+      </div>
+      <div class="t-pick t-wrap" id="t-lv"></div>
+      <p class="t-legend">틀린 학생이 많은 차례예요. 문장을 누르면 학생들이 실제로 쓴 틀린 답이 보여요. (학생마다 가장 최근에 틀리게 쓴 답 하나씩)</p>
+      <div class="t-scroll"><table class="t-table" id="tb-sen"></table></div>
+      <p class="t-empty hidden" id="empty-sen">아직 틀린 기록이 없어요.</p>
+    </div>
+
+    <!-- 글자 갈래별 -->
+    <div class="t-card t-pane" id="pane-kind">
+      <div class="t-head"><h2>어디에서 많이 틀릴까요</h2></div>
+      <p class="t-legend" id="kind-legend"></p>
+      <div id="t-kinds"></div>
+    </div>
+
+    <p class="t-ver">보기만 합니다(고치거나 지울 수 없어요) · <span id="t-time"></span></p>
+  </section>
+</div>
+
+<script>window.APP_V='__V__';</script>
+<script src="js/config.js?v=__V__"></script>
+<script src="js/data.js?v=__V__"></script>
+<script src="js/art.js?v=__V__"></script>
+<script src="js/grade.js?v=__V__"></script>
+<script src="js/teacher.js?v=__V__"></script>
+</body>
+</html>
