@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#EAF4FD">
+<title>또박또박 받아쓰기</title>
+<meta name="description" content="듣고, 또박또박 써 봐요 — 또박이와 함께 걷는 글쓰기 여행">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=__V__">
+<script>try{var f=+localStorage.getItem('ddobak2_fs');if(f===2||f===3)document.documentElement.className='fs'+f;}catch(e){}</script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══ 첫 화면: 들어가기 ═══ -->
+  <section id="view-login" class="view">
+    <div class="hero">
+      <div class="hero-art" id="hero-art"></div>
+      <h1>또박또박 받아쓰기</h1>
+      <p class="sub">듣고, 또박또박 써 봐요</p>
+    </div>
+    <form class="card login" id="login-form" autocomplete="off">
+      <label for="in-nick">별명</label>
+      <input id="in-nick" type="text" maxlength="10" placeholder="예: 봄바람" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="in-pin">비밀 숫자 4자리</label>
+      <input id="in-pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="예: 1234" autocomplete="off">
+      <p class="msg" id="login-msg" role="status"></p>
+      <button class="btn" id="btn-enter" type="submit">들어가기</button>
+      <p class="fine">진짜 이름 말고 별명을 써 주세요.<br>별명과 숫자를 기억하면 다른 기기에서도 이어서 할 수 있어요.<br>공부한 기록이 저장돼요.</p>
+    </form>
+    <a class="hub" id="hub-1" href="#">국어 공부방 바로가기</a>
+  </section>
+
+  <!-- ═══ 홈: 마을 지도 ═══ -->
+  <section id="view-home" class="view hidden">
+    <div class="bar">
+      <div class="chip title">또박또박 글쓰기 여행</div>
+      <div class="chip" id="chip-stars" aria-label="모은 별"></div>
+    </div>
+    <p class="hello" id="hello"></p>
+    <button class="btn" id="btn-go"></button>
+    <div class="map" id="map"></div>
+    <p class="tip">마을을 눌러 여행을 이어가요 · 통과하면 다음 마을이 열려요</p>
+    <a class="hub small" id="hub-2" href="#">국어 공부방 바로가기</a>
+  </section>
+
+  <!-- ═══ 문제 ═══ -->
+  <section id="view-quiz" class="view hidden">
+    <div class="bar">
+      <button class="sq" id="q-quit" aria-label="그만하고 지도로"></button>
+      <div class="dots" id="q-dots" aria-hidden="true"></div>
+      <div class="chip" id="q-where"></div>
+    </div>
+    <div class="listen">
+      <div class="q-ddo" id="q-ddo"></div>
+      <div class="bts">
+        <button class="lb main" id="btn-play"><span id="ico-play"></span>다시 듣기</button>
+        <button class="lb" id="btn-slow"><span id="ico-slow"></span>느리게</button>
+      </div>
+    </div>
+    <div class="q-pic hidden" id="q-pic"></div>
+    <p class="say" id="q-say" role="status"></p>
+    <textarea id="q-input" rows="1" placeholder="들리는 대로 써 보세요" aria-label="들리는 대로 쓰는 칸"
+      autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></textarea>
+    <p class="hintline" id="q-hint"></p>
+    <div class="book hidden" id="q-book">
+      <div class="ask">내가 쓴 글</div>
+      <div class="cells" id="q-cells"></div>
+      <p class="why" id="q-why"></p>
+      <div class="right hidden" id="q-right"><span>바른 글</span><b id="q-right-text"></b></div>
+    </div>
+    <div class="sub3">
+      <button id="btn-prev"><span data-ico="prev"></span>이전</button>
+      <button id="btn-hint"><span data-ico="bulb"></span>힌트</button>
+      <button id="btn-skip">건너뛰기<span data-ico="skip"></span></button>
+    </div>
+    <div class="two">
+      <button class="btn soft hidden" id="btn-next2">다음</button>
+      <button class="btn" id="btn-check">확인</button>
+      <button class="btn hidden" id="btn-next">다음</button>
+    </div>
+  </section>
+
+  <!-- ═══ 결과 ═══ -->
+  <section id="view-result" class="view hidden">
+    <div class="res">
+      <div id="r-art"></div>
+      <div class="r-stars" id="r-stars"></div>
+      <div class="big" id="r-big"></div>
+      <p class="r-sub" id="r-sub"></p>
+    </div>
+    <div class="card hidden" id="r-wrong">
+      <div class="t" id="r-wrong-t"></div>
+      <div id="r-wrong-list"></div>
+    </div>
+    <details class="card read hidden" id="r-read">
+      <summary>아이에게 불러 주기 카드</summary>
+      <div id="r-read-list"></div>
+      <p class="fine">오늘 연습한 문장을 아이에게 천천히 불러 주세요. 엄마가 선생님이에요!</p>
+    </details>
+    <div class="stack" id="r-btns"></div>
+  </section>
+
+  <!-- ═══ 내 공책 ═══ -->
+  <section id="view-note" class="view hidden">
+    <div class="bar">
+      <div class="chip title">내 공책</div>
+    </div>
+    <div id="note-body"></div>
+  </section>
+
+  <!-- 아래 메뉴 -->
+  <nav class="nav hidden" id="nav">
+    <button data-go="home"><span data-ico="map"></span>지도</button>
+    <button data-go="note"><span data-ico="note"></span>내 공책<i class="badge hidden" id="nav-n"></i></button>
+    <button data-go="set"><span data-ico="gear"></span>설정</button>
+  </nav>
+</div>
+
+<!-- 마을 문패 -->
+<div class="veil hidden" id="plate">
+  <div class="sheet">
+    <button class="sq x" id="plate-x" aria-label="닫기"></button>
+    <div id="plate-art"></div>
+    <h3 id="plate-name"></h3>
+    <p class="p-say" id="plate-say"></p>
+    <div class="p-stars" id="plate-stars"></div>
+    <div class="bubble" id="plate-friend"></div>
+    <div class="stack" id="plate-btns"></div>
+  </div>
+</div>
+
+<!-- 물어보는 창 -->
+<div class="veil hidden" id="ask">
+  <div class="sheet">
+    <div id="ask-art"></div>
+    <h3 id="ask-title"></h3>
+    <p class="p-say" id="ask-msg"></p>
+    <div class="stack">
+      <button class="btn" id="ask-yes"></button>
+      <button class="btn soft" id="ask-no"></button>
+    </div>
+  </div>
+</div>
+
+<!-- 설정 -->
+<div class="veil hidden" id="set">
+  <div class="sheet">
+    <h3>설정</h3>
+    <div class="set-row"><span>글자 크기</span>
+      <div class="pick" id="fs-pick"><button data-v="1">보통</button><button data-v="2">크게</button><button data-v="3">아주 크게</button></div>
+    </div>
+    <div class="set-row"><span>느리게 듣기</span>
+      <div class="pick" id="slow-pick"><button data-v="1">조금 느리게</button><button data-v="2">많이 느리게</button></div>
+    </div>
+    <div class="set-row"><span>효과음</span>
+      <div class="pick" id="fx-pick"><button data-v="1">켜기</button><button data-v="0">끄기</button></div>
+    </div>
+    <div class="set-row col" id="set-me">
+      <span id="set-nick"></span>
+      <p class="fine" id="set-sync"></p>
+    </div>
+    <div class="stack">
+      <a class="btn soft" id="hub-3" href="#">국어 공부방 바로가기</a>
+      <button class="btn soft" id="set-switch">다른 사람으로 들어가기</button>
+      <button class="btn" id="set-close">닫기</button>
+    </div>
+    <p class="ver">또박또박 받아쓰기 v2.0 · <span id="ver"></span></p>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script>window.APP_V='__V__';</script>
+<script src="js/config.js?v=__V__"></script>
+<script src="js/data.js?v=__V__"></script>
+<script src="js/art.js?v=__V__"></script>
+<script src="js/grade.js?v=__V__"></script>
+<script src="js/sound.js?v=__V__"></script>
+<script src="js/app.js?v=__V__"></script>
+</body>
+</html>

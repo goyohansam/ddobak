@@ -1,0 +1,80 @@
+rules_version = '2';
+// 또박또박 받아쓰기 v2.0 보안 규칙
+// · 학생: 별명+비밀 숫자 4자리로 만든 열쇠를 내세운 기기만 그 여행 기록 한 장을 읽고 쓴다.
+// · 선생님: 선생님 번호를 맞힌 기기(teachers/{기기} 문서가 있으면 선생님)는 모든 기록을 "읽기만" 한다.
+// · 지우기는 아무도 못 한다.
+// · 열쇠를 바꿔 내세우는 횟수는 기기 번호마다 30번으로 묶어 마구 찍어 맞히지 못하게 한다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me(uid) { return signedIn() && request.auth.uid == uid; }
+    function isTeacher() {
+      return signedIn() && exists(/databases/$(database)/documents/teachers/$(request.auth.uid));
+    }
+
+    // 이 기기가 지금 내세운 열쇠가 key 인가
+    function myKeyPath() { return /databases/$(database)/documents/keys/$(request.auth.uid); }
+    function holds(key) { return signedIn() && exists(myKeyPath()) && get(myKeyPath()).data.key == key; }
+
+    // ── 내가 내세운 열쇠(별명+숫자 4자리를 알아볼 수 없게 바꾼 글자) ──
+    // 본인만 읽는다. 바꿀 때마다 횟수(n)가 1씩 늘고 30번까지만 된다. 지울 수 없다.
+    match /keys/{uid} {
+      function okKey() {
+        return request.resource.data.keys().hasOnly(['key', 'n', 'at'])
+          && request.resource.data.key is string && request.resource.data.key.size() == 64
+          && request.resource.data.at == request.time;
+      }
+      allow get: if me(uid);
+      allow create: if me(uid) && okKey() && request.resource.data.n == 1;
+      allow update: if me(uid) && okKey()
+        && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 30;
+    }
+
+    // ── 여행 기록(학생 한 명 = 문서 한 장, 문서 이름 = 열쇠) ──
+    //   lv: 마을별 기록 / it: 문장별 기록(쓴 횟수·틀린 횟수·틀리게 쓴 답) / wrong: 내 공책(다시 볼 문장)
+    //   fr: 이사 온 친구 / days: 걸은 날 / fin: 완주한 때 / prog: 쓰다가 쉬는 자리
+    match /travelers/{key} {
+      function okTraveler() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['v', 'nick', 'lv', 'it', 'wrong', 'fr', 'days', 'fin', 'prog', 'at', 'updatedAt'])
+          && d.nick is string && d.nick.size() >= 1 && d.nick.size() <= 10
+          && d.lv is map && d.lv.size() <= 20
+          && d.it is map && d.it.size() <= 200
+          && d.wrong is map && d.wrong.size() <= 200
+          && d.fr is map && d.fr.size() <= 12
+          && d.days is list && d.days.size() <= 400
+          && d.fin is number
+          && (!('prog' in d) || d.prog is map)
+          && d.at is number
+          && d.updatedAt == request.time;
+      }
+      allow get: if (key.size() == 64 && holds(key)) || isTeacher();
+      allow list: if isTeacher();
+      allow create, update: if key.size() == 64 && holds(key) && okTraveler();
+    }
+
+    // ── 선생님(선생님 화면은 다음 단계에서 만듭니다. 규칙은 미리 넣어 둡니다) ──
+    // 선생님 번호는 알아볼 수 없게 바꾼 글자(hash)로만 저장한다.
+    // 번호가 아직 없을 때(맨 처음 한 번)는 누구나 정할 수 있다 → 선생님 화면이 생기면 선생님이 먼저 정할 것.
+    match /admin/secret {
+      allow get: if isTeacher();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['hash'])
+        && request.resource.data.hash is string && request.resource.data.hash.size() == 64;
+    }
+    match /admin/ready {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && existsAfter(/databases/$(database)/documents/admin/secret)
+        && request.resource.data.keys().hasOnly(['at']);
+    }
+    match /teachers/{uid} {
+      allow get: if me(uid);
+      allow create, update: if me(uid)
+        && request.resource.data.keys().hasOnly(['codeHash', 'at'])
+        && request.resource.data.codeHash == get(/databases/$(database)/documents/admin/secret).data.hash;
+      allow delete: if me(uid);
+    }
+  }
+}
